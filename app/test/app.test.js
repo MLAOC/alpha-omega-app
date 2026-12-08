@@ -48,7 +48,7 @@ test('parent : pas de compte sans accord, lien à usage unique', async () => {
 test('élève : compte créé par le lien du parent', async () => {
   const r = await lina(lien(await mere(`/eleve/${e.id}/inviter-eleve`, {})), { mdp: MDP });
   pseudo = r.t.match(/lina-\d{4}/)[0];
-  assert.match((await lina('/')).t, /Bonjour Lina/);
+  assert.match((await lina('/')).t, /<h1>Mon prof/);
 });
 test('cloisonnement entre familles, professeurs et rôles', async () => {
   await famille('Sami', autre, 'autre@exemple.test');
@@ -89,6 +89,46 @@ test('nouveau mot de passe : les sessions ouvertes tombent', async () => {
   assert.equal((await lina('/')).code, 303);
   assert.equal((await lina('/connexion', { identifiant: pseudo, mdp: MDP })).code, 401);
   assert.equal((await lina('/connexion', { identifiant: pseudo, mdp: neuf })).code, 303);
+});
+test('Mon prof : le professeur écrit, l’élève répond par bouton, le parent lit', async () => {
+  const u = `/eleve/${e.id}`;
+  await prof(`${u}/message`, { message: 'Relis <b>la règle' });
+  await prof(`${u}/tache`, { tache: 'Exercice 3', notion: '4E-CALCLIT-SD', echeance: '2026-12-15' });
+  assert.equal((await prof(`${u}/tache`, { tache: 'X', notion: '4E-INVENTE-X' })).code, 400);
+  assert.equal((await prof(`${u}/tache`, { tache: 'X', echeance: '2026-02-31' })).code, 400);
+  const [t] = await sql('SELECT * FROM tache'), [m] = await sql('SELECT * FROM message');
+  for (const nav of [lina, mere, pere, prof]) {
+    const r = (await nav(nav === lina ? '/' : u)).t;
+    assert.match(r, /Exercice 3/); assert.match(r, /15 décembre 2026/); assert.match(r, /Développer/); assert.doesNotMatch(r, /<b>la/);
+  }
+  assert.equal((await lina(`/tache/${t.id}`, { etat: 'bloque' })).code, 303);
+  assert.match((await prof('/')).t, /Bloque sur 1 tâche</);
+  assert.equal((await lina(`/tache/${t.id}`, { etat: 'valide' })).code, 404);
+  const samiId = (await trouve('Sami')).id;
+  for (const [nav, url] of [[mere, `/tache/${t.id}`], [prof, `/tache/${t.id}`], [mere, `${u}/message`], [lina, `${u}/message`], [lina, `${u}/tache`],
+    [autre, `${u}/tache`], [prof2, `${u}/message`], [mere, `${u}/message/${m.id}/retirer`], [lina, `${u}/tache/${t.id}/retirer`]])
+    assert.equal((await nav(url, { etat: 'fait', message: 'x', tache: 'x' })).code, 404, url);
+  for (const nav of [autre, prof2]) assert.equal((await nav(u)).code, 404);
+  await prof(`/eleve/${samiId}/message/${m.id}/retirer`, {});
+  assert.match((await lina('/')).t, /la règle/, 'retrait par une autre fiche : sans effet');
+  // Un autre élève ne peut pas répondre à la place de Lina.
+  const sami = navigateur();
+  await sami(lien(await autre(`/eleve/${samiId}/inviter-eleve`, {})), { mdp: MDP });
+  assert.equal((await sami(`/tache/${t.id}`, { etat: 'fait' })).code, 404);
+  assert.doesNotMatch((await sami('/')).t, /Exercice 3/);
+});
+test('un message retiré disparaît pour l’élève, pas pour les parents', async () => {
+  const [m] = await sql('SELECT * FROM message');
+  await prof(`/eleve/${e.id}/message/${m.id}/retirer`, {});
+  assert.doesNotMatch((await lina('/')).t, /la règle/);
+  assert.match((await mere(`/eleve/${e.id}`)).t, /la règle[\s\S]*Retiré/);
+});
+test('31 août : l’année écoulée s’efface, pas avant, et les comptes restent', async () => {
+  const n = async () => (await sql('SELECT (SELECT count(*)::int FROM message) + (SELECT count(*)::int FROM tache) AS n'))[0].n;
+  await sql(`UPDATE message SET cree_le = '2026-12-08'`); await sql(`UPDATE tache SET cree_le = '2027-08-30 21:59Z'`);
+  await purger(new Date('2027-08-30T21:59:59Z')); assert.equal(await n(), 2, '30 août, 23 h 59 à Paris');
+  await purger(new Date('2027-08-30T22:00:01Z')); assert.equal(await n(), 0, '31 août, minuit à Paris');
+  assert.ok(await trouve('Lina'));
 });
 test('effacement : rien à 29 jours, tout à 31 jours', async () => {
   await prof(`/eleve/${e.id}/depart`, {});

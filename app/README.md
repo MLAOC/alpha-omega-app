@@ -1,4 +1,4 @@
-# V2 — comptes
+# V2 — comptes et « Mon prof »
 
 Node.js et PostgreSQL, deux dépendances (`express`, `pg`). Rien de propre à un hébergeur.
 
@@ -14,6 +14,11 @@ Les liens servent une fois, pendant 7 jours. Ils sont transmis à la main : aucu
 - Les droits passent tous par `elevesVisibles()` dans `serveur.js`. Les modules suivants s'en servent.
 - Effacement automatique après 30 jours : départ, accord retiré, ou accord jamais donné.
 
+- « Mon prof » (`monprof.js`) : seul le professeur écrit ; l'élève choisit « Fait » ou « Je bloque » ; les parents lisent tout.
+- Retirer un message ou une tâche le cache à l'élève, jamais aux parents.
+- « Fait » n'écrit aucun acquis. Une tâche pointe vers une notion de `referentiel/data/notions.json`.
+- Messages et tâches effacés chaque 31 août, heure de Paris.
+
 ## Réglages (variables d'environnement)
 `DATABASE_URL`, `NODE_ENV=production`, `CODE_INSTALLATION` (20 caractères au moins, à retirer après usage),
 `RESPONSABLE`, `CONTACT`, `HEBERGEUR`, `MARQUE`, `JOURS_EFFACEMENT`, `OUVERT_AU_PUBLIC`.
@@ -26,4 +31,3 @@ Tests : `DATABASE_URL=<base vide et jetable> npm test`.
 - [ ] montage et texte d'information validés par un juriste ; `RESPONSABLE` et `CONTACT` remplis
 - [ ] double authentification du professeur
 - [ ] connexion chiffrée à la base et durée des sauvegardes vérifiées chez l'hébergeur
-- [ ] effacement des consignes le 31 août (module « Mon prof »)

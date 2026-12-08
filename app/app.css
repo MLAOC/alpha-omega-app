@@ -21,3 +21,20 @@ a{color:inherit}:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
 .niveau{background:var(--bleu-pale);border-radius:4px;padding:.1rem .45rem;font-size:.9rem}
 .erreur,.alerte{color:var(--cire);font-weight:600}.essai{margin:0;padding:.5rem 1rem;text-align:center;background:var(--bleu-pale)}
 .pseudo{font-size:1.75rem;font-weight:700}.url{font-size:.9rem}li{margin:.4rem 0}ul{padding-left:1.2rem}
+/* Mon prof */
+.large header,.large main{max-width:68rem}
+.deux{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:1.25rem;align-items:start}
+.tableau{background:var(--tableau);border:8px solid var(--bord-tableau);border-radius:10px;padding:1.25rem}
+.messages{display:grid;gap:1.25rem}.plume{font:500 1.7rem/1.2 var(--manuscrit);color:var(--plume);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pied{display:flex;gap:1rem;align-items:center;color:var(--encre-douce);font-size:.9rem}
+button.petit{font-size:.9rem;font-weight:400}
+.ecrire{display:grid;gap:.75rem;border-top:1px dashed var(--bord-tableau);margin-top:1.25rem;padding-top:1.25rem}
+textarea{font:inherit;font-weight:400;width:100%;padding:.65rem;border:1px solid var(--encre-douce);border-radius:6px;background:var(--fond);color:var(--encre);resize:vertical}
+.symboles:not([hidden]){display:flex;flex-wrap:wrap;gap:.4rem}.symboles button{min-width:44px;padding:.3rem}
+.tache{background:var(--cadre);border:1px solid var(--bord);border-radius:10px;padding:1rem;margin-bottom:.75rem}
+.tache p{margin:0 0 .4rem}.tache .titre{font-weight:700;overflow-wrap:anywhere}.tache.fait .titre{text-decoration:line-through;font-weight:400}
+.tache.bloque{border:2px solid var(--encre)}.tache .etat{font-weight:600}
+.reponses{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.6rem}.choisi.bloque{background:var(--encre);border-color:var(--encre);color:var(--fond)}
+.retire .plume,.retire .titre{text-decoration:line-through;opacity:.7}.ouvrir{font-weight:600}
+h3{font-size:1.05rem}.afaire .carte{margin-top:1.25rem}
+@media (max-width:800px){.deux{grid-template-columns:minmax(0,1fr)}.afaire{order:-1}}

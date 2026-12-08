@@ -47,3 +47,27 @@ SELECT e.*, p.nb_accords,
 FROM eleve e CROSS JOIN LATERAL (
   SELECT count(*)::int AS nb_accords, min(retire_le) AS retrait
   FROM parent_eleve WHERE eleve_id = e.id) p;
+
+-- ---------- « Mon prof » ----------
+-- Seul le professeur écrit. L'élève ne fait que changer l'état d'une tâche.
+-- Retirer n'efface pas : l'élève ne voit plus, le professeur et les parents voient toujours.
+CREATE TABLE IF NOT EXISTS message (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  eleve_id uuid NOT NULL REFERENCES eleve ON DELETE CASCADE,
+  texte text NOT NULL,
+  cree_le timestamptz NOT NULL DEFAULT now(),
+  retire_le timestamptz
+);
+CREATE TABLE IF NOT EXISTS tache (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  eleve_id uuid NOT NULL REFERENCES eleve ON DELETE CASCADE,
+  texte text NOT NULL,
+  notion text,                           -- identifiant du référentiel
+  echeance date,
+  etat text NOT NULL DEFAULT 'a_faire' CHECK (etat IN ('a_faire', 'fait', 'bloque')),
+  repondu_le timestamptz,
+  cree_le timestamptz NOT NULL DEFAULT now(),
+  retire_le timestamptz
+);
+CREATE INDEX IF NOT EXISTS message_eleve ON message (eleve_id);
+CREATE INDEX IF NOT EXISTS tache_eleve ON tache (eleve_id);

@@ -13,9 +13,9 @@ const effacement = (e) => jour(new Date(e.decompte_le).getTime() + config.joursE
 const niveau = (n) => n.replace('E', 'e');
 const bouton = (action, texte, classe = 'second') => html`<form method="post" action="${action}"><button class="${classe}">${texte}</button></form>`;
 
-export const page = (titre, corps, compte) => String(html`<!doctype html><html lang="fr"><head><meta charset="utf-8">
+export const page = (titre, corps, compte, large) => String(html`<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>${titre} · ${config.marque}</title>
-<link rel="stylesheet" href="/design/jetons.css"><link rel="stylesheet" href="/app.css"></head><body>
+<link rel="stylesheet" href="/design/jetons.css"><link rel="stylesheet" href="/app.css"></head><body class="${large && 'large'}">
 ${!config.ouvert && html`<p class="essai">Version d’essai : élèves fictifs uniquement.</p>`}
 <header><a class="marque" href="/">${new Brut(symbole)}<span>${config.marque}</span></a>
 ${compte && bouton('/deconnexion', 'Se déconnecter', 'lien')}</header>
@@ -45,8 +45,11 @@ const statut = (e) => e.depart_le ? html`<p class="alerte">Parti. Données effac
   : !e.compte_id ? html`<p class="doux">Accord donné. L’élève n’a pas encore activé son compte.</p>`
   : html`<p class="doux">Actif. Identifiant : <strong>${e.identifiant}</strong></p>`;
 
+const resume = (e) => e.nb_accords > 0 && html`<p class="ligne"><a class="ouvrir" href="/eleve/${e.id}">Ouvrir « Mon prof »</a>
+<span>${e.blocages > 0 && html`<strong class="alerte">Bloque sur ${e.blocages} tâche${e.blocages > 1 && 's'}</strong> · `}${e.a_faire} à faire</span></p>`;
+
 export const professeur = (compte, eleves, erreur) => page('Mes élèves', html`${erreurBloc(erreur)}
-${eleves.length ? eleves.map((e) => html`<section class="carte"><h2>${e.prenom} <span class="niveau">${niveau(e.niveau)}</span></h2>${statut(e)}
+${eleves.length ? eleves.map((e) => html`<section class="carte"><h2>${e.prenom} <span class="niveau">${niveau(e.niveau)}</span></h2>${statut(e)}${resume(e)}
 ${e.parents.map((p) => html`<p class="ligne"><span>Parent : ${p.identifiant}</span>${bouton(`/compte/${p.id}/mdp`, 'Nouveau mot de passe', 'lien')}</p>`)}
 <div class="actions">${e.depart_le ? bouton(`/eleve/${e.id}/retour`, 'Annuler le départ') : html`
 ${!e.retire_le && bouton(`/eleve/${e.id}/inviter-parent`, e.nb_accords ? 'Inviter un autre parent' : 'Nouveau lien parent')}
@@ -59,17 +62,45 @@ ${bouton(`/eleve/${e.id}/depart`, 'Marquer comme parti', 'danger')}`}</div></sec
 <button>Ajouter et créer le lien parent</button></form>`, compte);
 
 export const parent = (compte, eleves) => page('Mes enfants', html`${eleves.map((e) => html`<section class="carte">
-<h2>${e.prenom} <span class="niveau">${niveau(e.niveau)}</span></h2>${statut(e)}
+<h2>${e.prenom} <span class="niveau">${niveau(e.niveau)}</span></h2>${statut(e)}${resume(e)}
 <p class="doux">Votre accord : ${jour(e.accord_le)}${e.mon_retrait && html`, retiré le ${jour(e.mon_retrait)}`}.</p>
 <div class="actions">${e.actif && (e.compte_id ? bouton(`/compte/${e.compte_id}/mdp`, 'Nouveau mot de passe') : bouton(`/eleve/${e.id}/inviter-eleve`, 'Créer le lien de mon enfant', ''))}
 ${e.mon_retrait ? !e.depart_le && bouton(`/eleve/${e.id}/redonner`, 'Redonner mon accord') : html`<a class="danger" href="/eleve/${e.id}/retirer">Retirer mon accord</a>`}</div></section>`)}
-<p class="doux">Les consignes du professeur et les réponses de votre enfant s’afficheront ici. Données enregistrées : votre adresse e-mail et votre accord ; le prénom, le niveau et l’identifiant de votre enfant. Une question, une correction : ${config.contact}</p>`, compte);
+<p class="doux">Données enregistrées : votre adresse e-mail et votre accord ; le prénom, le niveau et l’identifiant de votre enfant ; les consignes et ses réponses. Une question, une correction : ${config.contact}</p>`, compte);
 
 export const retirer = (compte, e) => page('Retirer mon accord', html`<div class="carte"><p>Le compte de ${e.prenom} sera fermé tout de suite, et ses données effacées dans ${config.joursEffacement} jours. D’ici là, vous pouvez changer d’avis.</p>
 <div class="actions">${bouton(`/eleve/${e.id}/retirer`, 'Retirer mon accord', 'danger')}<a href="/">Annuler</a></div></div>`, compte);
 
-export const eleve = (compte, e) => page(`Bonjour ${e.prenom}`, html`<section class="carte"><h2>Mon prof</h2>
-<p>Les consignes de ton professeur arriveront ici.</p><p class="doux">Ton professeur et tes parents voient tout ce qui s’affiche sur cette page.</p></section>`, compte);
+const insecable = (t) => t.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const signe = { a_faire: ['À faire', ''], fait: ['Fait', 'fait'], bloque: ['Je bloque', 'bloque'] };
+export const monProf = (compte, e, messages, taches, notions, erreur, saisie = {}) => {
+  const role = compte.role, prof = role === 'professeur';
+  const ecrit = prof && e.actif, repond = role === 'eleve';
+  const retrait = (x, url) => x.retire_le ? html`<p class="alerte">Retiré : ${e.prenom} ne le voit plus.</p>` : ecrit && bouton(url, 'Retirer', 'lien petit');
+  return page(repond ? 'Mon prof' : `Mon prof · ${e.prenom}`, html`${erreurBloc(erreur)}
+${!repond && html`<p><a href="/">${prof ? 'Mes élèves' : 'Mes enfants'}</a></p>`}
+${!repond && !e.actif && statut(e)}
+<div class="deux"><section class="tableau"><h2>Messages</h2><div class="messages">
+${messages.length ? messages.map((m) => html`<article class="${m.retire_le && 'retire'}"><p class="plume">${insecable(m.texte)}</p><div class="pied"><time>${jour(m.cree_le)}</time>${retrait(m, `/eleve/${e.id}/message/${m.id}/retirer`)}</div></article>`)
+    : html`<p class="doux">Pas encore de message.</p>`}</div>
+${ecrit && html`<form method="post" action="/eleve/${e.id}/message" class="ecrire"><label>Nouveau message<textarea name="message" rows="3" maxlength="2000" required>${saisie.message}</textarea></label>
+<div class="symboles" hidden>${[...'×÷−²³√π≤≥≠'].map((c) => html`<button type="button" class="second" data-symbole="${c}">${c}</button>`)}</div><button>Envoyer à ${e.prenom}</button></form>`}</section>
+<section class="afaire"><h2>À faire</h2>
+${taches.length ? taches.map((t) => html`<article class="tache ${signe[t.etat][1]} ${t.retire_le && 'retire'}"><p class="titre">${t.texte}</p>
+<p class="doux">${notions.get(t.notion)?.intitule}${t.notion && t.echeance && ' · '}${t.echeance && `pour le ${jour(`${t.echeance}T12:00:00Z`)}`}</p>
+${repond ? html`<form method="post" action="/tache/${t.id}" class="reponses">${['fait', 'bloque'].map((x) => html`<button name="etat" value="${t.etat === x ? 'a_faire' : x}" class="${t.etat === x ? `choisi ${x}` : 'second'}" aria-pressed="${t.etat === x ? 'true' : 'false'}">${signe[x][0]}</button>`)}</form>`
+    : html`<p class="etat">${signe[t.etat][0]}${t.repondu_le && html` <span class="doux">le ${jour(t.repondu_le)}</span>`}</p>`}
+${retrait(t, `/eleve/${e.id}/tache/${t.id}/retirer`)}</article>`) : html`<p class="doux">Rien à faire pour l’instant.</p>`}
+${ecrit && html`<form method="post" action="/eleve/${e.id}/tache" class="carte"><h3>Ajouter une tâche</h3>
+<label>Consigne<input name="tache" maxlength="200" required autocomplete="off" value="${saisie.tache}"></label>
+<label>Notion (facultatif)<select name="notion"><option value="">Aucune</option>${[...Map.groupBy([...notions.values()].sort((a, b) => (b.id.startsWith(e.niveau) - a.id.startsWith(e.niveau))), (n) => `${niveau(n.id.slice(0, 2))} · ${n.chapitre}`)]
+    .map(([g, l]) => html`<optgroup label="${g}">${l.map((n) => html`<option value="${n.id}" ${new Brut(n.id === saisie.notion ? 'selected' : '')}>${n.intitule}</option>`)}</optgroup>`)}</select></label>
+<label>Pour le (facultatif)<input type="date" name="echeance" value="${saisie.echeance}"></label><button>Donner à ${e.prenom}</button></form>`}</section></div>
+<p class="doux">${repond ? 'Ton professeur et tes parents voient tout ce qui est sur cette page. Quelque chose te met mal à l’aise ? Parles-en à un adulte de confiance, ou appelle le 3018.'
+    : prof ? 'Les parents voient tout, y compris ce que vous retirez. « Fait » est déclaré par l’élève : ce n’est pas un acquis validé.'
+      : `Vous voyez tout ce que voit ${e.prenom}, et ce que le professeur a retiré. « Fait » est déclaré par votre enfant. Un problème à signaler : ${config.contact}`}</p>
+${ecrit && html`<script src="/app.js" defer></script>`}`, compte, true);
+};
 
 export const inviteParent = (e, erreur) => page(`Le compte de ${e.prenom}`, html`${erreurBloc(erreur)}<section class="carte"><h2>Avant de donner votre accord</h2>
 <ul><li><strong>À quoi ça sert :</strong> le professeur envoie des consignes, ${e.prenom} répond par « Fait » ou « Je bloque ».</li>

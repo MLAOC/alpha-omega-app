@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { sql, transaction, preparer, purger } from './base.js';
 import * as s from './securite.js';
 import * as v from './vues.js';
+import { monProf, tableau } from './monprof.js';
 
 const chemin = (p) => fileURLToPath(new URL(p, import.meta.url));
 const COOKIE = config.production ? '__Host-session' : 'session';
@@ -21,14 +22,14 @@ app.disable('x-powered-by');
 app.use((req, res, next) => {
   if (config.production && !req.secure) return res.redirect(308, `https://${req.headers.host}${req.originalUrl}`);
   res.set({
-    'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex',
     ...(config.production && { 'Strict-Transport-Security': 'max-age=31536000' }),
   });
   next();
 });
 app.use('/design', express.static(chemin('../design')));
-app.get('/app.css', (_, res) => res.sendFile(chemin('app.css')));
+for (const f of ['app.css', 'app.js']) app.get(`/${f}`, (_, res) => res.sendFile(chemin(f)));
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (req.method === 'GET' || req.method === 'HEAD') return next();
@@ -66,6 +67,8 @@ const VISIBLE = `(($2 = 'professeur' AND e.professeur_id = $1) OR
   ($2 = 'parent' AND EXISTS (SELECT 1 FROM parent_eleve x WHERE x.eleve_id = e.id AND x.parent_id = $1)) OR
   ($2 = 'eleve' AND e.compte_id = $1))`;
 export const elevesVisibles = (c) => sql(`SELECT e.*, k.identifiant, pe.accord_le, pe.retire_le AS mon_retrait,
+  (SELECT count(*)::int FROM tache t WHERE t.eleve_id = e.id AND t.retire_le IS NULL AND t.etat = 'bloque') AS blocages,
+  (SELECT count(*)::int FROM tache t WHERE t.eleve_id = e.id AND t.retire_le IS NULL AND t.etat = 'a_faire') AS a_faire,
   (SELECT coalesce(json_agg(json_build_object('id', p.id, 'identifiant', p.identifiant)), '[]')
    FROM parent_eleve x JOIN compte p ON p.id = x.parent_id WHERE x.eleve_id = e.id) AS parents
   FROM eleve_etat e LEFT JOIN compte k ON k.id = e.compte_id
@@ -80,7 +83,7 @@ async function monEleve(req, res, next) {
 app.get('/', async (req, res) => {
   if (!req.compte) return res.redirect(303, '/connexion');
   const liste = await elevesVisibles(req.compte);
-  res.send(req.compte.role === 'eleve' ? v.eleve(req.compte, liste[0]) : v[req.compte.role](req.compte, liste));
+  res.send(req.compte.role === 'eleve' ? await tableau(req.compte, liste[0]) : v[req.compte.role](req.compte, liste));
 });
 app.get('/connexion', (req, res) => (req.compte ? res.redirect(303, '/') : res.send(v.connexion())));
 app.post('/connexion', async (req, res) => {
@@ -227,6 +230,8 @@ app.post('/invitation/:jeton', chargerInvitation, async (req, res) => {
     throw e;
   }
 });
+
+monProf(app, { reserve, monEleve, introuvable, UUID, texte });
 
 app.use(introuvable);
 app.use((err, req, res, _next) => {

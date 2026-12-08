@@ -21,7 +21,12 @@ export async function transaction(f) {
 export const preparer = () => pool.query(readFileSync(new URL('schema.sql', import.meta.url), 'utf8'));
 
 // Effacement automatique : départ, accord retiré, ou accord jamais donné.
-export const purger = () => transaction(async (q) => {
+// Chaque 31 août (heure de Paris) : messages et tâches de l'année scolaire écoulée.
+export const purger = (date = new Date()) => transaction(async (q) => {
+  for (const table of ['message', 'tache']) await q(`DELETE FROM ${table} WHERE cree_le < (
+    SELECT max(make_timestamptz(a, 8, 31, 0, 0, 0, 'Europe/Paris'))
+    FROM (SELECT extract(year FROM $1::timestamptz AT TIME ZONE 'Europe/Paris')::int - n AS a FROM generate_series(0, 1) n) x
+    WHERE make_timestamptz(a, 8, 31, 0, 0, 0, 'Europe/Paris') <= $1)`, [date]);
   const partis = await q(`DELETE FROM eleve WHERE id IN (
     SELECT id FROM eleve_etat WHERE decompte_le < now() - make_interval(days => $1)) RETURNING compte_id`,
     [config.joursEffacement]);
