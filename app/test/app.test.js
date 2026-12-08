@@ -5,6 +5,7 @@ process.env.PORT = '3111';
 process.env.CODE_INSTALLATION = 'code-de-test-assez-long';
 const { serveur } = await import('../serveur.js');
 const { sql, pool, purger } = await import('../base.js');
+const { codeTotp, pasTotp } = await import('../securite.js');
 after(() => { serveur.close(); serveur.closeAllConnections(); return pool.end(); });
 const B = 'http://localhost:3111', MDP = 'quatre mots de test';
 
@@ -32,6 +33,28 @@ test('compte professeur : code exigé', async () => {
   assert.equal((await prof('/installation', { ...f, code: 'faux' })).code, 401);
   assert.equal((await prof('/installation', { ...f, code: process.env.CODE_INSTALLATION })).code, 303);
   assert.equal((await prof2('/installation', { ...f, identifiant: 'prof2@exemple.test', code: process.env.CODE_INSTALLATION })).code, 303);
+});
+test('double authentification : rien sans le code, un code ne sert qu’une fois', async () => {
+  // Valeur de référence publiée dans la RFC 6238 (T = 59 s).
+  assert.equal(codeTotp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1), '287082');
+  assert.equal((await prof('/')).code, 303);
+  await prof('/eleve', { prenom: 'Intrus', niveau: '4E' });
+  assert.equal((await sql('SELECT * FROM eleve')).length, 0, 'mot de passe seul : aucune action possible');
+  const code = async (nav, ident) => {
+    assert.match((await nav('/code')).t, /class="qr"/);
+    const [c] = await sql('SELECT totp_secret FROM compte WHERE identifiant = $1', [ident]);
+    return codeTotp(c.totp_secret, pasTotp());
+  };
+  const c1 = await code(prof, 'prof@exemple.test');
+  assert.equal((await prof('/code', { code: c1 === '000000' ? '111111' : '000000' })).code, 401);
+  assert.equal((await prof('/code', { code: c1 })).code, 303);
+  assert.equal((await prof('/')).code, 200);
+  assert.equal((await prof2('/code', { code: await code(prof2, 'prof2@exemple.test') })).code, 303);
+  const voleur = navigateur();
+  await voleur('/connexion', { identifiant: 'prof@exemple.test', mdp: MDP });
+  assert.doesNotMatch((await voleur('/code')).t, /class="qr"/, 'la clé n’est plus jamais montrée');
+  assert.equal((await voleur('/code', { code: c1 })).code, 401);
+  assert.equal((await voleur('/')).code, 303);
 });
 test('parent : pas de compte sans accord, lien à usage unique', async () => {
   const l = lien(await prof('/eleve', { prenom: 'Lina', niveau: '4E' }));

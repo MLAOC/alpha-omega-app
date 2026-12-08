@@ -38,3 +38,4 @@ textarea{font:inherit;font-weight:400;width:100%;padding:.65rem;border:1px solid
 .retire .plume,.retire .titre{text-decoration:line-through;opacity:.7}.ouvrir{font-weight:600}
 h3{font-size:1.05rem}.afaire .carte{margin-top:1.25rem}
 @media (max-width:800px){.deux{grid-template-columns:minmax(0,1fr)}.afaire{order:-1}}
+.qr{display:block;width:14rem;max-width:100%;margin:1rem 0}.cle{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}

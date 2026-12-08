@@ -24,10 +24,10 @@ Les liens servent une fois, pendant 7 jours. Ils sont transmis à la main : aucu
 `RESPONSABLE`, `CONTACT`, `HEBERGEUR`, `MARQUE`, `JOURS_EFFACEMENT`, `OUVERT_AU_PUBLIC`.
 Prévoir 512 Mo de mémoire (le calcul des mots de passe en prend 128).
 
-Compte professeur : page `/installation`, avec le code.
+Compte professeur : page `/installation`, avec le code. La double authentification s'active à la première connexion.
+Téléphone perdu : remettre `CODE_INSTALLATION` chez l'hébergeur, repasser par `/installation`, puis retirer le code.
 Tests : `DATABASE_URL=<base vide et jetable> npm test`.
 
 ## Avant d'ouvrir à de vrais élèves
 - [ ] [dossier RGPD](https://claude.ai/artifact/1UEAhtwx8DVWsdrwXzUvCN) complété et relu par Mehdi ; `RESPONSABLE` et `CONTACT` remplis
-- [ ] double authentification du professeur
 - [ ] connexion chiffrée à la base et durée des sauvegardes vérifiées chez l'hébergeur

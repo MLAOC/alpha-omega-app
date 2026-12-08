@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS compte (
   role text NOT NULL CHECK (role IN ('professeur', 'parent', 'eleve')),
   identifiant text NOT NULL UNIQUE,      -- courriel (adultes) ou pseudonyme (élève)
   mdp text NOT NULL,
+  totp_secret text,                      -- double authentification (professeur)
+  totp_actif boolean NOT NULL DEFAULT false,
+  totp_pas bigint NOT NULL DEFAULT 0,    -- dernier code utilisé : un code ne sert qu'une fois
   cree_le timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS eleve (
@@ -35,6 +38,7 @@ CREATE TABLE IF NOT EXISTS invitation (
 CREATE TABLE IF NOT EXISTS session (
   hash text PRIMARY KEY,
   compte_id uuid NOT NULL REFERENCES compte ON DELETE CASCADE,
+  attend_code boolean NOT NULL,          -- mot de passe accepté, code pas encore donné
   expire_le timestamptz NOT NULL
 );
 -- Règle unique : un élève est actif s'il n'est pas parti, si au moins un parent

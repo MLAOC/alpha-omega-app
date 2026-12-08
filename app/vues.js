@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import qrcode from 'qrcode-generator';
 import { config } from './config.js';
 const symbole = readFileSync(new URL('../design/symbole.svg', import.meta.url), 'utf8');
 
@@ -29,6 +30,24 @@ export const connexion = (erreur) => page('Se connecter', html`${erreurBloc(erre
 <label>Identifiant<input name="identifiant" required maxlength="200" autocapitalize="none" autocomplete="username">
 <small>Ton identifiant d’élève, ou votre adresse e-mail.</small></label>${champMdp(false)}<button>Se connecter</button></form>
 <p class="doux">Mot de passe oublié ? Élève : demande à ton parent. Parent : demandez au professeur.</p>`);
+
+function qr(texte) {
+  const q = qrcode(0, 'M');
+  q.addData(texte);
+  q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+  return new Brut(`<svg class="qr" viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR code à scanner"><path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path fill="#000" d="${d}"/></svg>`);
+}
+export const code = (c, erreur) => {
+  const uri = `otpauth://totp/${encodeURIComponent(`${config.marque}:${c.identifiant}`)}?secret=${c.totp_secret}&issuer=${encodeURIComponent(config.marque)}`;
+  return page(c.totp_actif ? 'Votre code' : 'Protéger votre compte', html`${erreurBloc(erreur)}${!c.totp_actif && html`<section class="carte">
+<p>Scannez ce code avec l’appareil photo de votre iPhone, ou avec une appli de codes. Elle affichera un code à six chiffres, demandé à chaque connexion.</p>${qr(uri)}
+<p><a href="${uri}">Vous êtes déjà sur l’appareil ? Ajoutez le compte ici.</a></p><p class="doux">Ou tapez cette clé : <span class="cle">${c.totp_secret.match(/.{4}/g).join(' ')}</span></p></section>`}
+<form method="post" class="carte"><label>Code à six chiffres<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" ${new Brut(c.totp_actif ? 'autofocus' : '')}></label><button>Valider</button></form>
+<form method="post" action="/deconnexion"><button class="lien">Annuler</button></form>`);
+};
 
 export const installation = (erreur) => page('Compte professeur', html`${erreurBloc(erreur)}<form method="post" class="carte">
 <label>Code d’installation<input type="password" name="code" required autocomplete="off"></label>

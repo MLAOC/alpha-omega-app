@@ -48,17 +48,25 @@ const introuvable = (req, res) => res.status(404).send(v.message('Page introuvab
 app.use(async (req, _, next) => {
   const t = (req.headers.cookie || '').split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
   // Un élève inactif n'a plus de session valable, quelle que soit la cause.
-  if (t) [req.compte] = await sql(`SELECT c.id, c.role, c.identifiant, s.hash FROM session s JOIN compte c ON c.id = s.compte_id
+  if (!t) return next();
+  const [c] = await sql(`SELECT c.id, c.role, c.identifiant, c.totp_secret, c.totp_actif, s.hash, s.attend_code FROM session s JOIN compte c ON c.id = s.compte_id
     WHERE s.hash = $1 AND s.expire_le > now()
     AND (c.role <> 'eleve' OR EXISTS (SELECT 1 FROM eleve_etat WHERE compte_id = c.id AND actif))`, [s.empreinte(t)]);
+  // Sans le code, le professeur n'est pas connecté : aucune autre page ne le reconnaît.
+  if (c) req[c.attend_code ? 'attente' : 'compte'] = c;
   next();
 });
-async function ouvrir(req, res, id, role) {
-  const t = s.jeton(), ms = (role === 'professeur' ? 12 : 24 * 30) * 3600e3;
-  if (req.compte) await sql('DELETE FROM session WHERE hash = $1', [req.compte.hash]);
-  await sql('INSERT INTO session VALUES ($1, $2, $3)', [s.empreinte(t), id, new Date(Date.now() + ms)]);
+async function ouvrir(req, res, id, role, codeVerifie = false) {
+  const attend = role === 'professeur' && !codeVerifie;
+  const t = s.jeton(), ms = (attend ? 1 / 4 : role === 'professeur' ? 12 : 24 * 30) * 3600e3;
+  await fermer(req);
+  await sql('INSERT INTO session (hash, compte_id, attend_code, expire_le) VALUES ($1, $2, $3, $4)', [s.empreinte(t), id, attend, new Date(Date.now() + ms)]);
   res.cookie(COOKIE, t, { ...optionsCookie, maxAge: ms });
 }
+const fermer = async (req) => {
+  const ancienne = req.compte || req.attente;
+  if (ancienne) await sql('DELETE FROM session WHERE hash = $1', [ancienne.hash]);
+};
 const reserve = (...roles) => (req, res, next) => !req.compte ? res.redirect(303, '/connexion')
   : roles.includes(req.compte.role) ? next() : introuvable(req, res);
 
@@ -85,7 +93,7 @@ app.get('/', async (req, res) => {
   const liste = await elevesVisibles(req.compte);
   res.send(req.compte.role === 'eleve' ? await tableau(req.compte, liste[0]) : v[req.compte.role](req.compte, liste));
 });
-app.get('/connexion', (req, res) => (req.compte ? res.redirect(303, '/') : res.send(v.connexion())));
+app.get('/connexion', (req, res) => (req.attente ? res.redirect(303, '/code') : req.compte ? res.redirect(303, '/') : res.send(v.connexion())));
 app.post('/connexion', async (req, res) => {
   const id = texte(req.body.identifiant).toLowerCase();
   if (!s.essaiPermis(id)) return res.status(429).send(v.connexion(TROP));
@@ -98,11 +106,33 @@ app.post('/connexion', async (req, res) => {
   res.redirect(303, '/');
 });
 app.post('/deconnexion', async (req, res) => {
-  if (req.compte) await sql('DELETE FROM session WHERE hash = $1', [req.compte.hash]);
+  await fermer(req);
   res.clearCookie(COOKIE, optionsCookie).redirect(303, '/connexion');
 });
 
+// ---------- Double authentification du professeur ----------
+const enAttente = (req, res, next) => (req.attente ? next() : res.redirect(303, '/'));
+app.get('/code', enAttente, async (req, res) => {
+  const c = req.attente;
+  if (!c.totp_secret) Object.assign(c, (await sql(`UPDATE compte SET totp_secret = coalesce(totp_secret, $1)
+    WHERE id = $2 RETURNING totp_secret`, [s.secretTotp(), c.id]))[0]);
+  res.send(v.code(c));
+});
+app.post('/code', enAttente, async (req, res) => {
+  const c = req.attente, cle = `#code ${c.id}`;
+  if (!c.totp_secret) return res.redirect(303, '/code');
+  if (!s.essaiPermis(cle)) return res.status(429).send(v.code(c, TROP));
+  const pas = s.trouverPas(c.totp_secret, texte(req.body.code).replace(/\s/g, ''));
+  const [ok] = pas ? await sql(`UPDATE compte SET totp_pas = $1, totp_actif = true
+    WHERE id = $2 AND totp_secret = $3 AND totp_pas < $1 RETURNING id`, [pas, c.id, c.totp_secret]) : [];
+  if (!ok) return res.status(401).send(v.code(c, 'Code incorrect ou déjà utilisé. Attendez le suivant.'));
+  s.essaiReussi(cle);
+  await ouvrir(req, res, c.id, 'professeur', true);
+  res.redirect(303, '/');
+});
+
 // ---------- Compte professeur ----------
+// Le code d'installation sert aussi en cas de téléphone perdu : il remet tout à zéro.
 const installable = (req, res, next) => (config.codeInstallation.length >= 20 ? next() : introuvable(req, res));
 app.get('/installation', installable, (_, res) => res.send(v.installation()));
 app.post('/installation', installable, async (req, res) => {
@@ -112,7 +142,7 @@ app.post('/installation', installable, async (req, res) => {
   if (!courriel(id)) return res.status(400).send(v.installation('Adresse e-mail incorrecte.'));
   if (mdp.length < 12) return res.status(400).send(v.installation(TROP_COURT));
   const [c] = await sql(`INSERT INTO compte (role, identifiant, mdp) VALUES ('professeur', $1, $2)
-    ON CONFLICT (identifiant) DO UPDATE SET mdp = excluded.mdp WHERE compte.role = 'professeur' RETURNING id`, [id, await s.hacher(mdp)]);
+    ON CONFLICT (identifiant) DO UPDATE SET mdp = excluded.mdp, totp_secret = NULL, totp_actif = false WHERE compte.role = 'professeur' RETURNING id`, [id, await s.hacher(mdp)]);
   if (!c) return res.status(400).send(v.installation('Cette adresse sert déjà à un compte parent.'));
   await sql('DELETE FROM session WHERE compte_id = $1', [c.id]);
   await ouvrir(req, res, c.id, 'professeur');
