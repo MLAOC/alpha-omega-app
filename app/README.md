@@ -28,6 +28,6 @@ Compte professeur : page `/installation`, avec le code.
 Tests : `DATABASE_URL=<base vide et jetable> npm test`.
 
 ## Avant d'ouvrir à de vrais élèves
-- [ ] dossier RGPD relu par Mehdi ; `RESPONSABLE` et `CONTACT` remplis
+- [ ] [dossier RGPD](https://claude.ai/artifact/1UEAhtwx8DVWsdrwXzUvCN) complété et relu par Mehdi ; `RESPONSABLE` et `CONTACT` remplis
 - [ ] double authentification du professeur
 - [ ] connexion chiffrée à la base et durée des sauvegardes vérifiées chez l'hébergeur
