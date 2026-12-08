@@ -20,7 +20,7 @@ Les liens servent une fois, pendant 7 jours. Ils sont transmis à la main : aucu
 - Messages et tâches effacés chaque 31 août, heure de Paris.
 
 ## Réglages (variables d'environnement)
-`DATABASE_URL`, `NODE_ENV=production`, `CODE_INSTALLATION` (20 caractères au moins, à retirer après usage),
+`DATABASE_URL`, `DATABASE_CA` (certificat de la base, trouvé tout seul chez Scalingo), `NODE_ENV=production`, `CODE_INSTALLATION` (20 caractères au moins, à retirer après usage),
 `RESPONSABLE`, `CONTACT`, `HEBERGEUR`, `MARQUE`, `JOURS_EFFACEMENT`, `OUVERT_AU_PUBLIC`.
 Prévoir 512 Mo de mémoire (le calcul des mots de passe en prend 128).
 

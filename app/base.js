@@ -1,8 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import pg from 'pg';
 import { config } from './config.js';
 
-export const pool = new pg.Pool({ connectionString: config.base, max: 8 });
+// Avec un certificat fourni, la connexion est chiffrée ET le serveur vérifié.
+// `sslmode` est retiré de l'adresse : sinon, pg ignore l'option `ssl`.
+const adresse = new URL(config.base || 'postgres://base-non-configuree');
+const ssl = existsSync(config.certificatBase) ? { ca: readFileSync(config.certificatBase, 'utf8') } : undefined;
+if (ssl) adresse.searchParams.delete('sslmode');
+export const pool = new pg.Pool({ connectionString: adresse.href, max: 8, ...(ssl && { ssl }) });
 pool.on('error', (e) => console.error('base:', e.message));
 export const sql = async (texte, valeurs) => (await pool.query(texte, valeurs)).rows;
 

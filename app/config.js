@@ -3,6 +3,8 @@ const e = process.env;
 export const config = {
   port: Number(e.PORT || 3000),
   base: e.DATABASE_URL,
+  // Certificat de l'autorité qui signe la base. Par défaut, l'emplacement utilisé par Scalingo.
+  certificatBase: e.DATABASE_CA || '/usr/share/ca-certificates/Scalingo/scalingo-database.pem',
   production: e.NODE_ENV === 'production',
   marque: e.MARQUE || 'Alpha Omega Cours',
   responsable: e.RESPONSABLE || '[responsable du traitement à compléter]',
