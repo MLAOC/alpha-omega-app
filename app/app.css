@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:400 1.0625rem/1.5 var(--corps)}
+header,main{max-width:44rem;margin:auto;padding:1rem 1.25rem}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bord)}
+.marque{display:flex;align-items:center;gap:.6rem;font:500 1.35rem var(--signature);color:var(--encre);text-decoration:none}
+.marque svg{height:32px;color:var(--marque)}
+h1{font-size:1.75rem;line-height:1.2;margin:1rem 0 1.25rem}h2{font-size:1.2rem;margin:0 0 .5rem}
+.carte{background:var(--cadre);border:1px solid var(--bord);border-radius:10px;padding:1.25rem;margin:0 0 1.25rem}
+.carte>p:first-child{margin-top:0}
+form.carte{display:grid;gap:1rem}form.carte>*{margin:0}
+label{display:grid;gap:.3rem;font-weight:600}small,.doux{color:var(--encre-douce);font-weight:400;font-size:.95rem}
+input,select{font:inherit;font-weight:400;width:100%;padding:.65rem;border:1px solid var(--encre-douce);border-radius:6px;background:var(--fond);color:var(--encre)}
+fieldset{border:0;padding:0}legend{font-weight:600;padding:0}
+.choix{display:flex;gap:.6rem;align-items:start;font-weight:400;padding:.35rem 0}.choix input{width:1.2rem;height:1.2rem;flex:none;margin:.15rem 0}
+button,a.danger{font:600 1rem var(--corps);min-height:44px;padding:.55rem 1rem;border-radius:6px;border:1px solid var(--bleu);background:var(--bleu);color:var(--sur-bleu);cursor:pointer;text-decoration:none}
+button.second{background:transparent;color:var(--encre)}button.danger,a.danger{background:transparent;color:var(--cire);border-color:var(--cire)}
+button.lien{background:none;border:0;color:var(--encre);text-decoration:underline;padding:.5rem 0}
+a{color:inherit}:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
+.ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:1rem;margin:.25rem 0;overflow-wrap:anywhere}
+.niveau{background:var(--bleu-pale);border-radius:4px;padding:.1rem .45rem;font-size:.9rem}
+.erreur,.alerte{color:var(--cire);font-weight:600}.essai{margin:0;padding:.5rem 1rem;text-align:center;background:var(--bleu-pale)}
+.pseudo{font-size:1.75rem;font-weight:700}.url{font-size:.9rem}li{margin:.4rem 0}ul{padding-left:1.2rem}

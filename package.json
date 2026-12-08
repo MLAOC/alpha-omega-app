@@ -1,0 +1,16 @@
+{
+  "name": "alpha-omega-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node app/serveur.js",
+    "test": "node --test app/test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
+}
