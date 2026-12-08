@@ -1,0 +1,30 @@
+/* Seule source des couleurs et typographies. Origine : claude/Direction_Artistique.md */
+:root {
+  color-scheme: light dark;
+  --marque: #256EFF; /* le symbole, identique dans les deux thèmes */
+  --bleu: #256EFF;
+  --bleu-moyen: #8FB4FF;
+  --bleu-pale: #E1EBFF;
+  --cire: #8E2B2B;
+  --encre: #14213D;
+  --encre-douce: #4A5878;
+  --cadre: #F0EFEA;
+  --bord: #E0DFD7;
+  --fond: #FFFFFF;
+  --sur-bleu: #FFFFFF;
+  --signature: "EB Garamond 12", "EB Garamond", "Libertinus Serif", "Linux Libertine O", Georgia, serif;
+  --corps: "Source Sans 3", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bleu: #7FA6FF;
+    --bleu-pale: #1D2C50;
+    --cire: #F0A0A0;
+    --encre: #E7ECF7;
+    --encre-douce: #A9B5CF;
+    --cadre: #18223A;
+    --bord: #33405F;
+    --fond: #0F1728;
+    --sur-bleu: #0F1728;
+  }
+}
