@@ -46,7 +46,9 @@ test('parent : pas de compte sans accord, lien à usage unique', async () => {
   e = await trouve('Lina'); assert.equal(e.actif, true);
 });
 test('élève : compte créé par le lien du parent', async () => {
-  const r = await lina(lien(await mere(`/eleve/${e.id}/inviter-eleve`, {})), { mdp: MDP });
+  const l = lien(await mere(`/eleve/${e.id}/inviter-eleve`, {}));
+  assert.equal((await lina(l, { mdp: MDP })).code, 400, 'sans l’accord de l’élève, pas de compte');
+  const r = await lina(l, { mdp: MDP, accord: 'oui' });
   pseudo = r.t.match(/lina-\d{4}/)[0];
   assert.match((await lina('/')).t, /<h1>Mon prof/);
 });
@@ -113,7 +115,7 @@ test('Mon prof : le professeur écrit, l’élève répond par bouton, le parent
   assert.match((await lina('/')).t, /la règle/, 'retrait par une autre fiche : sans effet');
   // Un autre élève ne peut pas répondre à la place de Lina.
   const sami = navigateur();
-  await sami(lien(await autre(`/eleve/${samiId}/inviter-eleve`, {})), { mdp: MDP });
+  await sami(lien(await autre(`/eleve/${samiId}/inviter-eleve`, {})), { mdp: MDP, accord: 'oui' });
   assert.equal((await sami(`/tache/${t.id}`, { etat: 'fait' })).code, 404);
   assert.doesNotMatch((await sami('/')).t, /Exercice 3/);
 });

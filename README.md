@@ -12,4 +12,4 @@ lire d'abord `claude/Architecture_App.md`, puis `Projet_Maths_Decisions.md`.
 
 Un chantier = une branche. Rien n'est fusionné dans `main` avant le test de Mehdi.
 
-**Aucune donnée d'élève réel avant la validation juridique.**
+**Aucune donnée d'élève réel avant que le dossier RGPD soit complet et relu.**

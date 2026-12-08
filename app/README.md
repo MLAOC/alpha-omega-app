@@ -5,7 +5,7 @@ Node.js et PostgreSQL, deux dépendances (`express`, `pg`). Rien de propre à un
 ## Le parcours
 1. Le professeur ajoute un élève (prénom, niveau) et obtient un lien à donner au parent.
 2. Le parent lit l'information, donne son accord, crée son compte, puis le lien de son enfant.
-3. L'élève choisit un mot de passe et reçoit un pseudonyme (`lina-4561`).
+3. L'élève donne aussi son accord, choisit un mot de passe et reçoit un pseudonyme (`lina-4561`).
 
 Les liens servent une fois, pendant 7 jours. Ils sont transmis à la main : aucun service d'e-mail.
 
@@ -28,6 +28,6 @@ Compte professeur : page `/installation`, avec le code.
 Tests : `DATABASE_URL=<base vide et jetable> npm test`.
 
 ## Avant d'ouvrir à de vrais élèves
-- [ ] montage et texte d'information validés par un juriste ; `RESPONSABLE` et `CONTACT` remplis
+- [ ] dossier RGPD relu par Mehdi ; `RESPONSABLE` et `CONTACT` remplis
 - [ ] double authentification du professeur
 - [ ] connexion chiffrée à la base et durée des sauvegardes vérifiées chez l'hébergeur

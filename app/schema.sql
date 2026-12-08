@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS eleve (
   prenom text NOT NULL,
   niveau text NOT NULL CHECK (niveau IN ('4E', '3E')),
   cree_le timestamptz NOT NULL DEFAULT now(),
+  accord_le timestamptz,                 -- accord de l'élève lui-même
   depart_le timestamptz                  -- posé par le professeur
 );
 CREATE TABLE IF NOT EXISTS parent_eleve (

@@ -178,7 +178,7 @@ async function chargerInvitation(req, res, next) {
   return valable ? next() : res.status(410).send(v.message('Lien expiré', 'Ce lien a déjà servi ou n’est plus valable. Demandez-en un nouveau.'));
 }
 const vueInvitation = (i, erreur) => i.type === 'parent' ? v.inviteParent(i, erreur)
-  : i.type === 'eleve' ? v.inviteMdp(`Bienvenue ${i.prenom}`, 'Choisis ton mot de passe. Ton professeur et tes parents verront les consignes et tes réponses.', erreur)
+  : i.type === 'eleve' ? v.inviteMdp(`Bienvenue ${i.prenom}`, 'Ton professeur t’enverra des consignes ici, et tu répondras par « Fait » ou « Je bloque ». Lui et tes parents voient tout. Les consignes sont effacées chaque 31 août. Tu n’es pas obligé d’accepter, et tu peux arrêter quand tu veux.', erreur, true)
   : v.inviteMdp('Nouveau mot de passe', `Identifiant : ${i.identifiant}`, erreur);
 class Refus extends Error {}
 
@@ -189,6 +189,7 @@ app.post('/invitation/:jeton', chargerInvitation, async (req, res) => {
   const existant = i.type === 'parent' && req.body.mode === 'existant';
   let compte, hache;
   if (i.type === 'parent' && req.body.accord !== 'oui') return refuse('Votre accord est nécessaire pour continuer.');
+  if (i.type === 'eleve' && req.body.accord !== 'oui') return refuse('Coche la case si tu es d’accord. Sinon, ferme simplement cette page.');
   if (i.type === 'parent' && !courriel(id)) return refuse('Adresse e-mail incorrecte.');
   if (existant) {
     if (!s.essaiPermis(id)) return refuse(TROP, 429);
@@ -219,7 +220,7 @@ app.post('/invitation/:jeton', chargerInvitation, async (req, res) => {
       let e;
       for (let n = 0; n < 20 && !e; n++) e = await creer('eleve', s.pseudo(i.prenom));
       if (!e) throw new Refus('Réessaie dans un instant.');
-      if (!(await q('UPDATE eleve SET compte_id = $1 WHERE id = $2 AND compte_id IS NULL RETURNING 1', [e.id, i.eleve_id])).length) throw new Refus('Ce compte existe déjà.');
+      if (!(await q('UPDATE eleve SET compte_id = $1, accord_le = now() WHERE id = $2 AND compte_id IS NULL RETURNING 1', [e.id, i.eleve_id])).length) throw new Refus('Ce compte existe déjà.');
       return e;
     });
     if (i.type === 'mdp') s.essaiReussi(i.identifiant);

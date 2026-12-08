@@ -96,7 +96,7 @@ ${ecrit && html`<form method="post" action="/eleve/${e.id}/tache" class="carte">
 <label>Notion (facultatif)<select name="notion"><option value="">Aucune</option>${[...Map.groupBy([...notions.values()].sort((a, b) => (b.id.startsWith(e.niveau) - a.id.startsWith(e.niveau))), (n) => `${niveau(n.id.slice(0, 2))} · ${n.chapitre}`)]
     .map(([g, l]) => html`<optgroup label="${g}">${l.map((n) => html`<option value="${n.id}" ${new Brut(n.id === saisie.notion ? 'selected' : '')}>${n.intitule}</option>`)}</optgroup>`)}</select></label>
 <label>Pour le (facultatif)<input type="date" name="echeance" value="${saisie.echeance}"></label><button>Donner à ${e.prenom}</button></form>`}</section></div>
-<p class="doux">${repond ? 'Ton professeur et tes parents voient tout ce qui est sur cette page. Quelque chose te met mal à l’aise ? Parles-en à un adulte de confiance, ou appelle le 3018.'
+<p class="doux">${repond ? 'Ton professeur et tes parents voient tout ce qui est sur cette page. Quelque chose te met mal à l’aise ? Parles-en à un adulte de confiance, ou appelle le 3018. Tu veux arrêter ? Dis-le à tes parents ou à ton professeur : ton compte sera fermé.'
     : prof ? 'Les parents voient tout, y compris ce que vous retirez. « Fait » est déclaré par l’élève : ce n’est pas un acquis validé.'
       : `Vous voyez tout ce que voit ${e.prenom}, et ce que le professeur a retiré. « Fait » est déclaré par votre enfant. Un problème à signaler : ${config.contact}`}</p>
 ${ecrit && html`<script src="/app.js" defer></script>`}`, compte, true);
@@ -109,7 +109,7 @@ export const inviteParent = (e, erreur) => page(`Le compte de ${e.prenom}`, html
 <li><strong>Combien de temps :</strong> les consignes et les réponses sont effacées chaque 31 août ; tout le reste, ${config.joursEffacement} jours après le départ.</li>
 <li><strong>Qui en est responsable :</strong> ${config.responsable}. Hébergement : ${config.hebergeur}.</li>
 <li><strong>Vos droits :</strong> consulter, corriger, faire effacer, retirer votre accord depuis votre compte. Contact : ${config.contact}. Réclamation possible auprès de la CNIL.</li></ul>
-<p class="doux">Texte provisoire, à faire valider avant l’ouverture.</p></section>
+<p class="doux">Texte provisoire, à relire avant l’ouverture.</p></section>
 <form method="post" class="carte"><fieldset><legend>Votre compte</legend>
 <label class="choix"><input type="radio" name="mode" value="nouveau" checked>Je crée mon compte</label>
 <label class="choix"><input type="radio" name="mode" value="existant">J’ai déjà un compte parent</label></fieldset>
@@ -117,6 +117,7 @@ export const inviteParent = (e, erreur) => page(`Le compte de ${e.prenom}`, html
 <label class="choix"><input type="checkbox" name="accord" value="oui" required>Je suis titulaire de l’autorité parentale et j’accepte l’ouverture du compte de ${e.prenom}.</label>
 <button>Donner mon accord</button></form>`);
 
-export const inviteMdp = (titre, intro, erreur) => page(titre, html`${erreurBloc(erreur)}<form method="post" class="carte"><p>${intro}</p>${champMdp(true)}<button>Enregistrer</button></form>`);
+export const inviteMdp = (titre, intro, erreur, accord) => page(titre, html`${erreurBloc(erreur)}<form method="post" class="carte"><p>${intro}</p>${champMdp(true)}
+${accord && html`<label class="choix"><input type="checkbox" name="accord" value="oui" required>Je suis d’accord pour utiliser « Mon prof ».</label>`}<button>Enregistrer</button></form>`);
 export const identifiantCree = (id) => page('Ton compte est prêt', html`<div class="carte"><p>Note bien ton identifiant :</p><p class="pseudo">${id}</p><p><a href="/">Continuer</a></p></div>`);
 export const message = (titre, texte, compte) => page(titre, html`<p>${texte}</p><p><a href="/">Retour à l’accueil</a></p>`, compte);
