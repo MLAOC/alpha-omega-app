@@ -43,9 +43,10 @@ function qr(texte) {
 export const code = (c, erreur) => {
   const uri = `otpauth://totp/${encodeURIComponent(`${config.marque}:${c.identifiant}`)}?secret=${c.totp_secret}&issuer=${encodeURIComponent(config.marque)}`;
   return page(c.totp_actif ? 'Votre code' : 'Protéger votre compte', html`${erreurBloc(erreur)}${!c.totp_actif && html`<section class="carte">
-<p>Scannez ce code avec l’appareil photo de votre iPhone, ou avec une appli de codes. Elle affichera un code à six chiffres, demandé à chaque connexion.</p>${qr(uri)}
+<p>Installez Google Authenticator sur votre téléphone, touchez « + », puis scannez ce QR code depuis cette appli. Elle affichera un code à six chiffres.</p>${qr(uri)}
 <p><a href="${uri}">Vous êtes déjà sur l’appareil ? Ajoutez le compte ici.</a></p><p class="doux">Ou tapez cette clé : <span class="cle">${c.totp_secret.match(/.{4}/g).join(' ')}</span></p></section>`}
-<form method="post" class="carte"><label>Code à six chiffres<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" ${new Brut(c.totp_actif ? 'autofocus' : '')}></label><button>Valider</button></form>
+<form method="post" class="carte"><label>Code à six chiffres<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" ${new Brut(c.totp_actif ? 'autofocus' : '')}></label>
+<label class="choix"><input type="checkbox" name="retenir" value="oui">Se souvenir de cet ordinateur pendant 30 jours. À éviter sur un ordinateur partagé.</label><button>Valider</button></form>
 <form method="post" action="/deconnexion"><button class="lien">Annuler</button></form>`);
 };
 
@@ -55,8 +56,8 @@ export const installation = (erreur) => page('Compte professeur', html`${erreurB
 ${champMdp(true)}<button>Enregistrer</button></form>`);
 
 export const lien = (compte, titre, url, aide) => page(titre, html`<div class="carte"><p>${aide}</p>
-<label>Lien à transmettre<input class="url" readonly value="${url}"></label>
-<p class="doux">Il sert une seule fois, pendant 7 jours. Il ne sera plus affiché.</p></div><p><a href="/">Retour</a></p>`, compte);
+<label>Lien à transmettre<input class="url" readonly value="${url}"></label><p><button type="button" data-copier hidden>Copier le lien</button></p>
+<p class="doux">Il sert une seule fois, pendant 7 jours. Il ne sera plus affiché.</p></div><p><a href="/">Retour</a></p><script src="/app.js" defer></script>`, compte);
 
 const statut = (e) => e.depart_le ? html`<p class="alerte">Parti. Données effacées le ${effacement(e)}.</p>`
   : e.retire_le ? html`<p class="alerte">Accord retiré. Données effacées le ${effacement(e)}.</p>`

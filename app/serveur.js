@@ -7,7 +7,9 @@ import * as v from './vues.js';
 import { monProf, tableau } from './monprof.js';
 
 const chemin = (p) => fileURLToPath(new URL(p, import.meta.url));
-const COOKIE = config.production ? '__Host-session' : 'session';
+const PREFIXE = config.production ? '__Host-' : '';
+const COOKIE = `${PREFIXE}session`, APPAREIL = `${PREFIXE}appareil`;
+const lireCookie = (req, nom) => (req.headers.cookie || '').split('; ').find((c) => c.startsWith(`${nom}=`))?.slice(nom.length + 1);
 const optionsCookie = { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/' };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const texte = (x, max = 200) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
@@ -46,7 +48,7 @@ const introuvable = (req, res) => res.status(404).send(v.message('Page introuvab
 
 // ---------- Session ----------
 app.use(async (req, _, next) => {
-  const t = (req.headers.cookie || '').split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+  const t = lireCookie(req, COOKIE);
   // Un élève inactif n'a plus de session valable, quelle que soit la cause.
   if (!t) return next();
   const [c] = await sql(`SELECT c.id, c.role, c.identifiant, c.totp_secret, c.totp_actif, s.hash, s.attend_code FROM session s JOIN compte c ON c.id = s.compte_id
@@ -102,7 +104,9 @@ app.post('/connexion', async (req, res) => {
   s.essaiReussi(id);
   if (c.role === 'eleve' && !(await sql('SELECT 1 FROM eleve_etat WHERE compte_id = $1 AND actif', [c.id])).length)
     return res.status(403).send(v.connexion('Ce compte est fermé. Parles-en à tes parents ou à ton professeur.'));
-  await ouvrir(req, res, c.id, c.role);
+  const a = c.totp_actif && lireCookie(req, APPAREIL);
+  const connu = a && (await sql('SELECT 1 FROM appareil WHERE hash = $1 AND compte_id = $2 AND expire_le > now()', [s.empreinte(a), c.id])).length > 0;
+  await ouvrir(req, res, c.id, c.role, Boolean(connu));
   res.redirect(303, '/');
 });
 app.post('/deconnexion', async (req, res) => {
@@ -127,6 +131,11 @@ app.post('/code', enAttente, async (req, res) => {
     WHERE id = $2 AND totp_secret = $3 AND totp_pas < $1 RETURNING id`, [pas, c.id, c.totp_secret]) : [];
   if (!ok) return res.status(401).send(v.code(c, 'Code incorrect ou déjà utilisé. Attendez le suivant.'));
   s.essaiReussi(cle);
+  if (req.body.retenir === 'oui') {
+    const a = s.jeton(), ms = 30 * 864e5;
+    await sql('INSERT INTO appareil VALUES ($1, $2, $3)', [s.empreinte(a), c.id, new Date(Date.now() + ms)]);
+    res.cookie(APPAREIL, a, { ...optionsCookie, maxAge: ms });
+  }
   await ouvrir(req, res, c.id, 'professeur', true);
   res.redirect(303, '/');
 });
@@ -144,7 +153,7 @@ app.post('/installation', installable, async (req, res) => {
   const [c] = await sql(`INSERT INTO compte (role, identifiant, mdp) VALUES ('professeur', $1, $2)
     ON CONFLICT (identifiant) DO UPDATE SET mdp = excluded.mdp, totp_secret = NULL, totp_actif = false WHERE compte.role = 'professeur' RETURNING id`, [id, await s.hacher(mdp)]);
   if (!c) return res.status(400).send(v.installation('Cette adresse sert déjà à un compte parent.'));
-  await sql('DELETE FROM session WHERE compte_id = $1', [c.id]);
+  for (const table of ['session', 'appareil']) await sql(`DELETE FROM ${table} WHERE compte_id = $1`, [c.id]);
   await ouvrir(req, res, c.id, 'professeur');
   res.redirect(303, '/');
 });

@@ -10,11 +10,11 @@ after(() => { serveur.close(); serveur.closeAllConnections(); return pool.end();
 const B = 'http://localhost:3111', MDP = 'quatre mots de test';
 
 function navigateur() {
-  let cookie = '';
+  const pot = new Map();
   return async (chemin, corps, entetes = { origin: B }) => {
     const r = await fetch(chemin.startsWith('http') ? chemin : B + chemin, { redirect: 'manual',
-      method: corps ? 'POST' : 'GET', headers: { cookie, ...(corps && entetes) }, body: corps && new URLSearchParams(corps) });
-    const c = r.headers.get('set-cookie'); if (c) cookie = c.split(';')[0];
+      method: corps ? 'POST' : 'GET', headers: { cookie: [...pot].map((c) => c.join('=')).join('; '), ...(corps && entetes) }, body: corps && new URLSearchParams(corps) });
+    for (const c of r.headers.getSetCookie()) pot.set(...c.split(';')[0].split('='));
     return { code: r.status, t: await r.text() };
   };
 }
@@ -47,7 +47,11 @@ test('double authentification : rien sans le code, un code ne sert qu’une fois
   };
   const c1 = await code(prof, 'prof@exemple.test');
   assert.equal((await prof('/code', { code: c1 === '000000' ? '111111' : '000000' })).code, 401);
-  assert.equal((await prof('/code', { code: c1 })).code, 303);
+  assert.equal((await prof('/code', { code: c1, retenir: 'oui' })).code, 303);
+  await prof('/deconnexion', {});
+  assert.equal((await prof('/')).code, 303);
+  assert.equal((await prof('/connexion', { identifiant: 'prof@exemple.test', mdp: 'mauvais mot de passe' })).code, 401, 'ordinateur connu : mot de passe toujours exigé');
+  await prof('/connexion', { identifiant: 'prof@exemple.test', mdp: MDP });
   assert.equal((await prof('/')).code, 200);
   assert.equal((await prof2('/code', { code: await code(prof2, 'prof2@exemple.test') })).code, 303);
   const voleur = navigateur();

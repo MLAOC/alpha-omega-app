@@ -40,5 +40,6 @@ export const purger = (date = new Date()) => transaction(async (q) => {
     AND NOT EXISTS (SELECT 1 FROM parent_eleve WHERE parent_id = c.id)`);
   await q('DELETE FROM invitation WHERE expire_le < now()');
   await q('DELETE FROM session WHERE expire_le < now()');
+  await q('DELETE FROM appareil WHERE expire_le < now()');
   return partis.length;
 });

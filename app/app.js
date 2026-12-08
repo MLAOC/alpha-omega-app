@@ -9,3 +9,10 @@ for (const barre of document.querySelectorAll('.symboles')) {
     zone.focus();
   });
 }
+for (const b of document.querySelectorAll('[data-copier]')) {
+  const champ = b.closest('.carte').querySelector('.url');
+  b.hidden = !navigator.clipboard;
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(champ.value); b.textContent = 'Lien copié'; } catch { champ.select(); }
+  });
+}

@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS session (
   attend_code boolean NOT NULL,          -- mot de passe accepté, code pas encore donné
   expire_le timestamptz NOT NULL
 );
+-- Ordinateurs où le professeur a demandé à ne plus taper le code pendant 30 jours.
+CREATE TABLE IF NOT EXISTS appareil (
+  hash text PRIMARY KEY,
+  compte_id uuid NOT NULL REFERENCES compte ON DELETE CASCADE,
+  expire_le timestamptz NOT NULL
+);
 -- Règle unique : un élève est actif s'il n'est pas parti, si au moins un parent
 -- a donné son accord, et si aucun ne l'a retiré.
 CREATE OR REPLACE VIEW eleve_etat AS
